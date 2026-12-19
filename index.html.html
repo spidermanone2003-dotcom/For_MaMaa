@@ -1,0 +1,312 @@
+<!doctype html><html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>ချစ်လား မေးခွန်း</title>
+<meta name="claude:search" content="A playful yes-or-no question page that asks a loved one whether they love you. The Yes button grows bigger every time, and the No button runs away whenever you try to tap or click it. Choosing Yes shows a celebration with falling hearts. Soft rose colours, light and dark themes. Similar to the 'will you be my valentine' runaway button game.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500&family=Noto+Serif+Myanmar:wght@500;700&display=swap">
+<style>
+/* Layout: one column, big question on top, answers below. The No button leaves the column and roams the screen. */
+:root {
+  --bg: #fff3f5;
+  --fg: #3b1322;
+  --muted: #8d5a6b;
+  --accent: #d12f5a;
+  --accent-soft: #f58fa9;
+  --heart-deep: #b3204a;
+  --line: #f0c9d2;
+  --btn-fg: #fff7f9;
+  --font-display: "Noto Serif Myanmar", Georgia, "Times New Roman", serif;
+  --font-body: "Noto Sans Myanmar", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b0a13;
+    --fg: #ffe8ee;
+    --muted: #c99aab;
+    --accent: #ff5c86;
+    --accent-soft: #ff9db7;
+    --heart-deep: #a82b57;
+    --line: #4a2132;
+    --btn-fg: #2a0d19;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1b0a13;
+  --fg: #ffe8ee;
+  --muted: #c99aab;
+  --accent: #ff5c86;
+  --accent-soft: #ff9db7;
+  --heart-deep: #a82b57;
+  --line: #4a2132;
+  --btn-fg: #2a0d19;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 2;
+  padding-block: 2.5rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+}
+#hearts {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+main {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 34rem;
+  min-height: calc(100vh - 5rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+}
+.label {
+  margin: 0;
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.label::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 11vw, 4rem);
+  line-height: 1.5;
+  color: var(--accent);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.hint {
+  margin: 0;
+  min-height: 2em;
+  color: var(--muted);
+  font-family: var(--font-display);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  min-height: 6.5rem;
+}
+button {
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.6;
+  border-radius: 999px;
+  padding: 0.65em 1.5em;
+  cursor: pointer;
+  border: 1px solid var(--accent);
+  max-width: 100%;
+}
+button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 3px; }
+#yes {
+  background: var(--accent);
+  color: var(--btn-fg);
+  font-weight: 500;
+  transition: font-size 0.25s ease;
+}
+#no {
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--line);
+  transition: left 0.28s ease, top 0.28s ease;
+}
+#no.roam { position: fixed; z-index: 5; margin: 0; }
+#win[hidden], #ask[hidden] { display: none; }
+#win { display: flex; flex-direction: column; gap: 1.5rem; }
+#win p {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.1875rem;
+  overflow-wrap: anywhere;
+}
+#again { align-self: flex-start; background: transparent; color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  #yes, #no { transition: none; }
+}
+</style>
+
+<canvas id="hearts" aria-hidden="true"></canvas>
+<main>
+  <section id="ask">
+    <p class="label" id="lead"></p>
+    <h1 id="q"></h1>
+    <p class="hint" id="hint" aria-live="polite">ဖြေလိုက်ပါနော်။</p>
+    <div class="actions" id="actions">
+      <button id="yes" type="button">ချစ်တယ်</button>
+      <button id="no" type="button">မချစ်ဘူး</button>
+    </div>
+  </section>
+  <section id="win" hidden>
+    <p class="label">အဖြေရပါပြီ</p>
+    <h1 id="winTitle"></h1>
+    <p id="winText"></p>
+    <button id="again" type="button">ပြန်စမယ်</button>
+  </section>
+</main>
+
+<script>
+/* ===== Edit these ===== */
+var NAME = "မမ";
+var LEAD = NAME + " မေးချင်တာလေးရှိလို့";
+var QUESTION = NAME + " ကျွန်တော့်ကို ချစ်လား?";
+var WIN_TITLE = "ကျွန်တော်လည်း ချစ်တယ်!";
+var WIN_TEXT = "အဖြေမှန်လေးပေးတဲ့အတွက် ကျေးဇူးတင်တယ်နော်၊ " + NAME + "။ ဒီနေ့လည်း မနက်ဖြန်လည်း ကျွန်တော် ချစ်နေမှာပါ။";
+var TEASE = [
+  "ဖြေလိုက်ပါနော်။",
+  "ဟင်၊ မချစ်ဘူးတဲ့လား?",
+  "ထပ်စဉ်းစားကြည့်ပါဦး။",
+  "ဒီခလုတ်က နှိပ်လို့မရဘူးနော်။",
+  "ဘယ်လိုလုပ် ဖမ်းမှာလဲ၊ မြန်လိုက်တာ။",
+  "ကျွန်တော် ငိုတော့မယ်နော်။",
+  "ချစ်တယ်ဆိုတာလေးပဲ နှိပ်လိုက်ပါတော့။"
+];
+/* ====================== */
+
+var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+var $ = function (id) { return document.getElementById(id); };
+$("lead").textContent = LEAD;
+$("q").textContent = QUESTION;
+$("winTitle").textContent = WIN_TITLE;
+$("winText").textContent = WIN_TEXT;
+
+var yes = $("yes"), no = $("no"), hint = $("hint"), tries = 0, placeholder = null, lastPt = null;
+
+function dodge(ev) {
+  if (ev && ev.cancelable) ev.preventDefault();
+  if (!placeholder) {
+    placeholder = document.createElement("span");
+    placeholder.style.cssText = "display:inline-block;width:" + no.offsetWidth + "px;height:" + no.offsetHeight + "px";
+    no.parentNode.insertBefore(placeholder, no);
+    no.classList.add("roam");
+  }
+  var w = no.offsetWidth, h = no.offsetHeight, m = 16;
+  var maxX = Math.max(m, window.innerWidth - w - m);
+  var maxY = Math.max(m, window.innerHeight - h - m);
+  var best = null;
+  for (var i = 0; i < 12; i++) {
+    var x = m + Math.random() * (maxX - m), y = 24 + Math.random() * (maxY - 24);
+    var far = !lastPt || Math.hypot(x + w / 2 - lastPt.x, y + h / 2 - lastPt.y) > 140;
+    best = { x: x, y: y };
+    if (far) break;
+  }
+  no.style.left = best.x + "px";
+  no.style.top = best.y + "px";
+  lastPt = { x: best.x + w / 2, y: best.y + h / 2 };
+  tries++;
+  hint.textContent = TEASE[Math.min(tries, TEASE.length - 1)];
+  yes.style.fontSize = Math.min(1 + tries * 0.09, 2) + "rem";
+}
+no.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") dodge(e); });
+no.addEventListener("pointerdown", dodge);
+no.addEventListener("touchstart", dodge, { passive: false });
+no.addEventListener("click", dodge);
+no.addEventListener("focus", function () { no.blur(); dodge(); });
+
+/* Falling hearts, used for the celebration */
+var cv = $("hearts"), ctx = cv.getContext("2d");
+var W = 0, H = 0, dpr = 1, parts = [], last = 0, acc = 0, celebrate = false, running = false;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function token(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#d12f5a"; }
+function spawn(x, y, burst) {
+  var cols = [token("--accent"), token("--accent-soft"), token("--heart-deep")];
+  parts.push({
+    x: x, y: y,
+    vx: burst ? (Math.random() - 0.5) * 360 : 0,
+    vy: burst ? -120 - Math.random() * 260 : 40 + Math.random() * 60,
+    g: burst ? 300 : 0,
+    sway: Math.random() * 6.28,
+    amp: burst ? 0 : 10 + Math.random() * 22,
+    s: burst ? 8 + Math.random() * 10 : 7 + Math.random() * 12,
+    rot: (Math.random() - 0.5) * 0.7,
+    a: burst ? 0.95 : 0.4 + Math.random() * 0.45,
+    c: cols[Math.floor(Math.random() * cols.length)],
+    t: 0
+  });
+}
+function heart(x, y, s, rot, col, a) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.9);
+  ctx.bezierCurveTo(-s * 1.1, s * 0.1, -s * 0.7, -s * 0.8, 0, -s * 0.3);
+  ctx.bezierCurveTo(s * 0.7, -s * 0.8, s * 1.1, s * 0.1, 0, s * 0.9);
+  ctx.fill();
+  ctx.restore();
+}
+function frame(ts) {
+  var dt = Math.min((ts - last) / 1000 || 0, 0.05); last = ts;
+  acc += dt;
+  if (celebrate && acc > 0.18 && parts.length < 80) { acc = 0; spawn(Math.random() * W, -20, false); }
+  ctx.clearRect(0, 0, W, H);
+  for (var i = parts.length - 1; i >= 0; i--) {
+    var p = parts[i];
+    p.t += dt; p.vy += p.g * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.g) { p.vx *= 0.99; p.a -= dt * 0.22; }
+    var sx = p.x + Math.sin(p.t * 1.4 + p.sway) * p.amp;
+    heart(sx, p.y, p.s, p.rot + Math.sin(p.t + p.sway) * 0.15, p.c, Math.max(p.a, 0));
+    if (p.y > H + 30 || p.a <= 0) parts.splice(i, 1);
+  }
+  if (!document.hidden && (celebrate || parts.length)) { requestAnimationFrame(frame); }
+  else running = false;
+}
+function start() {
+  if (reduce || running) return;
+  running = true; last = performance.now(); requestAnimationFrame(frame);
+}
+document.addEventListener("visibilitychange", function () { if (!document.hidden) { running = false; start(); } });
+window.addEventListener("resize", resize);
+resize();
+
+yes.addEventListener("click", function () {
+  $("ask").hidden = true;
+  $("win").hidden = false;
+  no.classList.remove("roam");
+  celebrate = true;
+  if (!reduce) {
+    for (var i = 0; i < 50; i++) spawn(W / 2, H * 0.55, true);
+    start();
+  }
+});
+$("again").addEventListener("click", function () {
+  celebrate = false; parts = [];
+  ctx.clearRect(0, 0, W, H);
+  tries = 0; lastPt = null;
+  yes.style.fontSize = "";
+  hint.textContent = TEASE[0];
+  if (placeholder) { placeholder.remove(); placeholder = null; }
+  no.classList.remove("roam");
+  no.style.left = ""; no.style.top = "";
+  $("win").hidden = true;
+  $("ask").hidden = false;
+});
+</script>
+</body></html>
